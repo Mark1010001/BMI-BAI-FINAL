@@ -1,0 +1,12 @@
+{
+  "mark": {
+    "username": "mark",
+    "full_name": "mark",
+    "hashed_password": "$2b$12$cVelZXu9RMsA7tdW9x2jG.QHswB1ityXBXtC33ZAzF5UXdfTi63iO"
+  },
+  "luka doncic": {
+    "username": "luka doncic",
+    "full_name": "luka doncic",
+    "hashed_password": "$2b$12$t0UYVvhaip/3zMWBLbHDDe2HTCsntjVe9kCy87l2De3yairwnHxcu"
+  }
+}

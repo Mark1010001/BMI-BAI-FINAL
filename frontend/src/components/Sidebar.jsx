@@ -1,0 +1,226 @@
+import React, { useState } from 'react';
+import { Minus, Plus, LayoutGrid } from 'lucide-react';
+
+const CATEGORY_COLORS = {
+  "Underweight": "var(--color-underweight)",
+  "Normal": "var(--color-normal)",
+  "Overweight": "var(--color-overweight)",
+  "Obese": "var(--color-obese)",
+};
+
+const NumberInput = ({ label, value, onChange, min, max, step = 1, unit = "", decimals = 0 }) => {
+  const increment = () => onChange(Math.min(max, (parseFloat(value) || min) + step));
+  const decrement = () => onChange(Math.max(min, (parseFloat(value) || min) - step));
+  return (
+    <div className="mb-5">
+      <div className="text-[10px] font-bold text-text-dim uppercase tracking-[0.15em] mb-2">{label}{unit && ` (${unit})`}</div>
+      <div className="flex items-center gap-1">
+        <button onClick={decrement} className="w-10 h-10 flex items-center justify-center bg-bg-card text-text-header rounded-md border border-border-dim hover:bg-bg-main active:scale-95 transition-all"><Minus size={13} strokeWidth={3} /></button>
+        <div className="flex-1 bg-bg-card border border-border-dim rounded-md h-10 flex items-center justify-center">
+          <input type="number" value={value === '' || value === null ? '' : (decimals > 0 ? Number(value).toFixed(decimals) : value)} onChange={(e) => onChange(e.target.value === '' ? '' : parseFloat(e.target.value))} className="w-full bg-transparent text-center text-text-main text-[14px] font-bold outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none" />
+        </div>
+        <button onClick={increment} className="w-10 h-10 flex items-center justify-center bg-bg-card text-text-header rounded-md border border-border-dim hover:bg-bg-main active:scale-95 transition-all"><Plus size={13} strokeWidth={3} /></button>
+      </div>
+    </div>
+  );
+};
+
+const Sidebar = ({ metrics, setMetrics, activeStandard, setActiveStandard, results }) => {
+  const [activeTab, setActiveTab] = useState('inputs');
+
+  const handleMetricChange = (name, value) => setMetrics(prev => ({ ...prev, [name]: value }));
+
+  const standards = [
+    { id: 'Global WHO Standard', label: 'Global Standard (WHO)' },
+    { id: 'SEA(PH) Clinical Standard', label: 'Asia-Pacific Standard (WHO / FNRI)' },
+  ];
+
+  return (
+    <aside className="w-[320px] h-screen bg-bg-sidebar border-r border-border-sidebar flex flex-col shrink-0 transition-colors duration-300">
+      <div className="px-5 py-4 border-b border-border-sidebar flex items-center gap-3 shrink-0">
+        <div className="w-8 h-8 bg-brand rounded-full flex items-center justify-center shadow-[0_0_12px_rgba(217,255,0,0.25)]"><LayoutGrid size={16} className="text-black" strokeWidth={3} /></div>
+        <h1 className="text-[17px] font-black text-text-header tracking-tight leading-none">HealthAnalytics</h1>
+        <div className="h-5 w-[1px] bg-border-dim" />
+        <span className="text-[12px] font-black text-text-header tracking-tight leading-tight">BMI Health<br />Classifier</span>
+      </div>
+
+      <div className="px-5 pt-4 pb-3 border-b border-border-sidebar shrink-0">
+        <div className="text-[10px] font-bold text-text-dim uppercase tracking-[0.15em] mb-2">BMI Standard</div>
+        <div className="flex flex-col gap-1.5">
+          {standards.map(std => {
+            const active = activeStandard === std.id;
+            return (
+              <button key={std.id} onClick={() => setActiveStandard(std.id)} className={`flex items-center gap-3 px-3 py-2.5 rounded-lg border transition-all text-left ${active ? 'border-border-dim bg-bg-card' : 'border-border-sidebar bg-bg-input'}`}>
+                <div className={`w-4 h-4 rounded-full border-2 flex items-center justify-center shrink-0 ${active ? 'border-[#378ADD]' : 'border-text-dim'}`}>{active && <div className="w-2 h-2 rounded-full bg-[#378ADD]" />}</div>
+                <span className={`text-[11px] font-bold tracking-wide ${active ? 'text-text-header' : 'text-text-dim'}`}>{std.label}</span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      <div className="flex border-b border-border-sidebar shrink-0">
+        {[{ id: 'inputs', label: 'Inputs' }, { id: 'results', label: 'Results' }].map(tab => (
+          <button key={tab.id} onClick={() => setActiveTab(tab.id)} className={`flex-1 py-3 text-[10px] font-black uppercase tracking-widest transition-all relative ${activeTab === tab.id ? 'text-text-header' : 'text-text-dim hover:text-text-muted'}`}>
+            {tab.label}
+            {activeTab === tab.id && <div className="absolute bottom-0 left-0 w-full h-[2px] bg-brand" />}
+          </button>
+        ))}
+      </div>
+
+      <div className="flex-1 overflow-y-auto overflow-x-hidden px-5 py-5 custom-scrollbar min-h-0">
+
+        {activeTab === 'inputs' && (
+          <>
+            <div className="mb-5">
+              <div className="text-[10px] font-bold text-text-dim uppercase tracking-[0.15em] mb-2">Gender</div>
+              <div className="flex gap-1.5">
+                {['Male', 'Female'].map(g => {
+                  const active = metrics.gender === g;
+                  return <button key={g} onClick={() => handleMetricChange('gender', g)} className={`flex-1 py-2.5 rounded-lg border text-[11px] font-black uppercase transition-all flex items-center justify-center gap-1.5 ${active ? 'border-brand bg-brand text-black' : 'border-border-sidebar bg-bg-input text-text-dim'}`}>{g === 'Male' ? '♂ Male' : '♀ Female'}</button>;
+                })}
+              </div>
+            </div>
+            <NumberInput label="Age" value={metrics.age} onChange={(v) => handleMetricChange('age', v)} min={18} max={79} />
+            <NumberInput label="Weight" unit="KG" value={metrics.weight} onChange={(v) => handleMetricChange('weight', v)} min={30} max={200} step={0.5} decimals={2} />
+            <NumberInput label="Height" unit="CM" value={metrics.height} onChange={(v) => handleMetricChange('height', v)} min={100} max={220} />
+            <NumberInput label="Hip" unit="CM" value={metrics.hip_cm} onChange={(v) => handleMetricChange('hip_cm', v)} min={60} max={160} />
+            <NumberInput label="Waist" unit="CM" value={metrics.waist_cm} onChange={(v) => handleMetricChange('waist_cm', v)} min={40} max={160} />
+          </>
+        )}
+
+        {activeTab === 'results' && (
+          <>
+            {results && (
+              <div className="mb-3 rounded-lg bg-bg-input border border-border-sidebar">
+                <div className="px-3 pt-3 pb-2 border-b border-border-dim"><p className="text-[9px] font-black text-brand uppercase tracking-[0.2em] text-center">Live Calculation Results</p></div>
+                <div className="flex items-stretch px-3 py-2 gap-2">
+                  <div className="flex-1 text-center">
+                    <p className="text-[9px] font-bold text-text-muted uppercase tracking-[0.15em] mb-0.5">Your BMI</p>
+                    <p className="text-[24px] font-black text-text-header tracking-tighter leading-none">{results.bmi}</p>
+                    <p className="text-[10px] font-black uppercase tracking-[0.2em] mt-0.5" style={{ color: CATEGORY_COLORS[results.bmi_category] || 'var(--color-brand)' }}>{results.bmi_category}</p>
+                  </div>
+                  <div className="w-[1px] bg-border-sidebar" />
+                  <div className="flex-1 text-center">
+                    <p className="text-[9px] font-bold text-text-muted uppercase tracking-[0.15em] mb-0.5">Your BAI</p>
+                    <p className="text-[24px] font-black text-[var(--color-bai-healthy)] tracking-tighter leading-none">{results.bai}%</p>
+                    <p className="text-[10px] font-black uppercase tracking-[0.2em] mt-0.5" style={{ color: results.bai_category === 'Normal' ? 'var(--color-bai-healthy)' : (CATEGORY_COLORS[results.bai_category] || 'var(--color-brand)') }}>{results.bai_category === 'Normal' ? 'Healthy' : results.bai_category}</p>
+                    <p className="text-[8px] text-text-dim mt-1 leading-tight italic">{results.bai_system_note}</p>
+                  </div>
+                </div>
+              </div>
+            )}
+            {results && results.central_obesity_warning && (
+              <div className="mb-3 p-3 rounded-lg bg-[#E24B4A]/10 border border-[#E24B4A]/20">
+                <div className="flex items-center gap-2 mb-1">
+                  <div className="w-2 h-2 rounded-full bg-[#E24B4A]" />
+                  <p className="text-[10px] font-black text-[#E24B4A] uppercase tracking-wider">Health Alert</p>
+                </div>
+                <p className="text-[11px] font-bold text-text-header leading-tight">High risk of central adiposity detected.</p>
+                {results.mismatch_alert && (
+                  <p className="text-[10px] text-text-muted mt-2 leading-tight italic">
+                    Notice: Your BMI is healthy, but your waist profile suggests elevated abdominal fat levels. Consider tracking Waist-to-Height ratio alongside BAI.
+                  </p>
+                )}
+              </div>
+            )}
+            {results && (
+              <div className="mb-3 rounded-xl bg-bg-input border border-border-sidebar p-3">
+                <p className="text-[11px] font-black text-text-header uppercase tracking-wide mb-2 text-center">BMI {results.bmi} — Comparison</p>
+                <div className="flex text-[9px] font-bold text-text-muted uppercase tracking-tighter mb-1 px-1">
+                  <div className="w-[30%]">Standard</div><div className="w-[23%] text-center">Overwt</div><div className="w-[18%] text-center">Obese</div><div className="w-[29%] text-right">Category</div>
+                </div>
+                <div className="space-y-0.5">
+                  {[
+                    { name: 'Global WHO', over: '25.0–29.9', obese: '30.0+', cat: results.global_bmi_category, id: 'Global WHO Standard' },
+                    { name: 'Asia-Pacific', over: '23.0–24.9', obese: '25.0+', cat: results.asian_bmi_category, id: 'SEA(PH) Clinical Standard' },
+                  ].map(s => (
+                    <div key={s.name} className={`flex items-center px-2 py-2 rounded-lg transition-all ${activeStandard === s.id ? 'bg-brand/5 ring-1 ring-brand/15' : ''}`}>
+                      <div className={`w-[30%] text-[10px] font-black ${activeStandard === s.id ? 'text-brand' : 'text-text-header'}`}>{s.name}</div>
+                      <div className="w-[23%] text-[9px] text-text-muted font-bold text-center">{s.over}</div>
+                      <div className="w-[18%] text-[9px] text-text-muted font-bold text-center">{s.obese}</div>
+                      <div className="w-[29%] text-[10px] font-black text-right uppercase italic" style={{ color: CATEGORY_COLORS[s.cat] || 'var(--color-brand)' }}>{s.cat}</div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+            <div className="mb-3 rounded-xl bg-bg-input border border-border-sidebar p-3 overflow-hidden">
+              <p className="text-[10px] font-black text-brand uppercase tracking-wide mb-3">Clinical Reference ({activeStandard === 'Global WHO Standard' ? 'Global' : 'Asia-Pacific'})</p>
+
+              <div className="space-y-5">
+                {['Male', 'Female'].map(gender => {
+                  const isMatch = results && metrics.gender?.toLowerCase() === gender.toLowerCase();
+                  // BMI Thresholds
+                  const bmiRanges = activeStandard === 'Global WHO Standard'
+                    ? { u: '<18.5', h: '18.5–24.9', ov: '25.0–29.9', ob: '30.0+' }
+                    : { u: '<18.5', h: '18.5–22.9', ov: '23.0–24.9', ob: '25.0+' };
+
+                  // BAI Healthy Targets
+                  const baiHealthy = gender === 'Male'
+                    ? { y: '8.0–20.9%', m: '11.0–22.9%', s: '13.0–24.9%' }
+                    : { y: '21.0–32.9%', m: '23.0–34.9%', s: '25.0–37.9%' };
+
+                  return (
+                    <div key={gender} className={`relative ${isMatch ? 'bg-brand/5 -mx-3 px-3 py-2' : ''}`}>
+                      <div className="flex items-center justify-between mb-2">
+                        <span className="text-[11px] font-black text-text-header uppercase tracking-tight">{gender} </span>
+                        <div className="flex gap-2 text-[8px] font-bold text-text-muted uppercase italic">
+                        </div>
+                      </div>
+
+                      {/* BMI Row */}
+                      <div className="mb-3">
+                        <p className="text-[8px] font-black text-text-dim uppercase tracking-widest mb-1">BMI Classification</p>
+                        <div className="grid grid-cols-4 gap-1 text-center">
+                          <div className={`rounded py-1 ${isMatch && results.bmi_category === 'Underweight' ? 'bg-brand/10 ring-1 ring-brand/20' : 'bg-bg-sidebar/50'}`}>
+                            <p className={`text-[7px] font-black ${isMatch && results.bmi_category === 'Underweight' ? 'text-brand' : 'text-text-dim'}`}>UNDER</p>
+                            <p className={`text-[9px] font-black ${isMatch && results.bmi_category === 'Underweight' ? 'text-brand' : 'text-text-muted'}`}>{bmiRanges.u}</p>
+                          </div>
+                          <div className={`rounded py-1 ${isMatch && results.bmi_category === 'Normal' ? 'bg-brand/10 ring-1 ring-brand/20' : 'bg-bg-sidebar/50'}`}>
+                            <p className={`text-[7px] font-black ${isMatch && results.bmi_category === 'Normal' ? 'text-brand' : 'text-text-dim'}`}>HEALTHY</p>
+                            <p className={`text-[9px] font-black ${isMatch && results.bmi_category === 'Normal' ? 'text-brand' : 'text-text-muted'}`}>{bmiRanges.h}</p>
+                          </div>
+                          <div className={`rounded py-1 ${isMatch && results.bmi_category === 'Overweight' ? 'bg-brand/10 ring-1 ring-brand/20' : 'bg-bg-sidebar/50'}`}>
+                            <p className={`text-[7px] font-black ${isMatch && results.bmi_category === 'Overweight' ? 'text-brand' : 'text-text-dim'}`}>OVER</p>
+                            <p className={`text-[9px] font-black ${isMatch && results.bmi_category === 'Overweight' ? 'text-brand' : 'text-text-muted'}`}>{bmiRanges.ov}</p>
+                          </div>
+                          <div className={`rounded py-1 ${isMatch && results.bmi_category === 'Obese' ? 'bg-brand/10 ring-1 ring-brand/20' : 'bg-bg-sidebar/50'}`}>
+                            <p className={`text-[7px] font-black ${isMatch && results.bmi_category === 'Obese' ? 'text-brand' : 'text-text-dim'}`}>OBESE</p>
+                            <p className={`text-[9px] font-black ${isMatch && results.bmi_category === 'Obese' ? 'text-brand' : 'text-text-muted'}`}>{bmiRanges.ob}</p>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* BAI Healthy Targets */}
+                      <div>
+                        <p className="text-[8px] font-black text-text-dim uppercase tracking-widest mb-1">BAI Healthy Target (By Age)</p>
+                        <div className="grid grid-cols-3 gap-1 text-center">
+                          <div className={`rounded py-1 ${isMatch && results.age_band === 'Young' ? 'bg-brand/10 ring-1 ring-brand/20' : 'bg-bg-sidebar/50'}`}>
+                            <p className={`text-[7px] font-black ${isMatch && results.age_band === 'Young' ? 'text-brand' : 'text-text-dim'}`}>18–39</p>
+                            <p className={`text-[9px] font-black ${isMatch && results.age_band === 'Young' ? 'text-brand' : 'text-text-muted'}`}>{baiHealthy.y}</p>
+                          </div>
+                          <div className={`rounded py-1 ${isMatch && results.age_band === 'Middle' ? 'bg-brand/10 ring-1 ring-brand/20' : 'bg-bg-sidebar/50'}`}>
+                            <p className={`text-[7px] font-black ${isMatch && results.age_band === 'Middle' ? 'text-brand' : 'text-text-dim'}`}>40–59</p>
+                            <p className={`text-[9px] font-black ${isMatch && results.age_band === 'Middle' ? 'text-brand' : 'text-text-muted'}`}>{baiHealthy.m}</p>
+                          </div>
+                          <div className={`rounded py-1 ${isMatch && results.age_band === 'Senior' ? 'bg-brand/10 ring-1 ring-brand/20' : 'bg-bg-sidebar/50'}`}>
+                            <p className={`text-[7px] font-black ${isMatch && results.age_band === 'Senior' ? 'text-brand' : 'text-text-dim'}`}>60–79</p>
+                            <p className={`text-[9px] font-black ${isMatch && results.age_band === 'Senior' ? 'text-brand' : 'text-text-muted'}`}>{baiHealthy.s}</p>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+            </div>
+          </>
+        )}
+      </div>
+    </aside>
+  );
+};
+
+export default Sidebar;
